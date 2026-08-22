@@ -1,30 +1,13 @@
-import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../ui.css'
 import { assertNever } from '../shared/assert'
-import {
-  getFilterState,
-  readSettings,
-  updateSettings,
-  type FilterState,
-  type Settings
-} from '../shared/settings'
+import { getFilterState, updateSettings, type FilterState } from '../shared/settings'
+import { useSettings } from '../ui/use-settings'
 
 const OPTIONS_URL = chrome.runtime.getURL('src/options/index.html')
 
 function PopupApp() {
-  const [settings, setSettings] = useState<Settings | null>(null)
-
-  useEffect(() => {
-    void loadSettings()
-
-    const listener = () => {
-      void loadSettings()
-    }
-
-    chrome.storage.onChanged.addListener(listener)
-    return () => chrome.storage.onChanged.removeListener(listener)
-  }, [])
+  const settings = useSettings()
 
   if (!settings) {
     return null
@@ -101,36 +84,27 @@ function PopupApp() {
     </div>
   )
 
-  async function loadSettings() {
-    setSettings(await readSettings())
-  }
-
   async function setMasterEnabled(enabled: boolean) {
-    const nextSettings = await updateSettings((current) => ({ ...current, enabled }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, enabled }))
   }
 
   async function setYoutubeEnabled(youtubeEnabled: boolean) {
-    const nextSettings = await updateSettings((current) => ({ ...current, youtubeEnabled }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, youtubeEnabled }))
   }
 
   async function setInstagramEnabled(instagramEnabled: boolean) {
-    const nextSettings = await updateSettings((current) => ({ ...current, instagramEnabled }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, instagramEnabled }))
   }
 
   async function pauseForMinutes(minutes: number) {
     const pausedUntil = Date.now() + minutes * 60_000
-    const nextSettings = await updateSettings((current) => ({ ...current, pausedUntil }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, pausedUntil }))
     await chrome.alarms.create('pause-expired', { when: pausedUntil })
   }
 
   async function resumeNow() {
     await chrome.alarms.clear('pause-expired')
-    const nextSettings = await updateSettings((current) => ({ ...current, pausedUntil: null }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, pausedUntil: null }))
   }
 }
 

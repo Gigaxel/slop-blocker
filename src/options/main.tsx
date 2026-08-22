@@ -1,33 +1,29 @@
-import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../ui.css'
 import { assert, assertNever } from '../shared/assert'
 import { getBlockReasonLabel, type BlockedRoute } from '../shared/sites'
 import {
   getFilterState,
+  isSiteEnabled,
   readSettings,
   updateSettings,
   type FilterState,
-  type Settings
+  type Settings,
+  type SiteName
 } from '../shared/settings'
+import { useMountEffect } from '../ui/use-mount-effect'
+import { useSettings } from '../ui/use-settings'
 
-function OptionsApp() {
+function App() {
   if (getView() === 'blocked') {
-    return <BlockedView />
+    return <BlockedView {...parseBlockedParams()} />
   }
 
-  const [settings, setSettings] = useState<Settings | null>(null)
+  return <SettingsView />
+}
 
-  useEffect(() => {
-    void loadSettings()
-
-    const listener = () => {
-      void loadSettings()
-    }
-
-    chrome.storage.onChanged.addListener(listener)
-    return () => chrome.storage.onChanged.removeListener(listener)
-  }, [])
+function SettingsView() {
+  const settings = useSettings()
 
   if (!settings) {
     return null
@@ -123,40 +119,37 @@ function OptionsApp() {
     </div>
   )
 
-  async function loadSettings() {
-    setSettings(await readSettings())
-  }
-
   async function setMasterEnabled(enabled: boolean) {
-    const nextSettings = await updateSettings((current) => ({ ...current, enabled }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, enabled }))
   }
 
   async function setYoutubeEnabled(youtubeEnabled: boolean) {
-    const nextSettings = await updateSettings((current) => ({ ...current, youtubeEnabled }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, youtubeEnabled }))
   }
 
   async function setInstagramEnabled(instagramEnabled: boolean) {
-    const nextSettings = await updateSettings((current) => ({ ...current, instagramEnabled }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, instagramEnabled }))
   }
 
   async function pauseForMinutes(minutes: number) {
     const pausedUntil = Date.now() + minutes * 60_000
-    const nextSettings = await updateSettings((current) => ({ ...current, pausedUntil }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, pausedUntil }))
     await chrome.alarms.create('pause-expired', { when: pausedUntil })
   }
 
   async function resumeNow() {
     await chrome.alarms.clear('pause-expired')
-    const nextSettings = await updateSettings((current) => ({ ...current, pausedUntil: null }))
-    setSettings(nextSettings)
+    await updateSettings((current) => ({ ...current, pausedUntil: null }))
   }
 }
 
-function BlockedView() {
+type BlockedParams = {
+  reason: BlockedRoute['kind']
+  blockedUrl: string
+  safeUrl: string
+}
+
+function parseBlockedParams(): BlockedParams {
   const params = new URLSearchParams(location.search)
   const reason = params.get('reason')
   const blockedUrl = params.get('blockedUrl')
@@ -166,7 +159,42 @@ function BlockedView() {
   assert(blockedUrl, 'Missing blocked URL')
   assert(safeUrl, 'Missing safe URL')
 
-  const typedReason = reason as BlockedRoute['kind']
+  return {
+    reason: reason as BlockedRoute['kind'],
+    blockedUrl,
+    safeUrl
+  }
+}
+
+function BlockedView({ reason, blockedUrl, safeUrl }: BlockedParams) {
+  useMountEffect(() => {
+    const release = (settings: Settings): void => {
+      const filtering = getFilterState(settings).kind === 'active'
+      const siteEnabled = isSiteEnabled(settings, siteForReason(reason))
+
+      if (filtering && siteEnabled) {
+        return
+      }
+
+      location.replace(blockedUrl)
+    }
+
+    void readSettings().then(release)
+
+    const listener = async (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: string
+    ) => {
+      if (areaName !== 'local' || !changes.settings) {
+        return
+      }
+
+      release(await readSettings())
+    }
+
+    chrome.storage.onChanged.addListener(listener)
+    return () => chrome.storage.onChanged.removeListener(listener)
+  })
 
   return (
     <div className="shell">
@@ -174,7 +202,7 @@ function BlockedView() {
         <p className="eyebrow">Protected Route</p>
         <h1 className="title">Kept this one out of the way.</h1>
         <p className="lede">
-          <strong>{getBlockReasonLabel(typedReason)}</strong> is blocked while Slop Blocker is
+          <strong>{getBlockReasonLabel(reason)}</strong> is blocked while Slop Blocker is
           active.
         </p>
 
@@ -187,7 +215,7 @@ function BlockedView() {
           <h2 className="section-title">Safe path</h2>
           <div className="button-grid">
             <a className="button wide" href={safeUrl}>
-              {getSafeLabel(typedReason)}
+              {getSafeLabel(reason)}
             </a>
             <a className="button secondary wide" href={chrome.runtime.getURL('src/options/index.html')}>
               Open settings
@@ -275,4 +303,12 @@ function getSafeLabel(reason: BlockedRoute['kind']): string {
   return 'Open Instagram inbox'
 }
 
-createRoot(document.getElementById('root')!).render(<OptionsApp />)
+function siteForReason(reason: BlockedRoute['kind']): SiteName {
+  if (reason === 'youtube-shorts') {
+    return 'youtube'
+  }
+
+  return 'instagram'
+}
+
+createRoot(document.getElementById('root')!).render(<App />)
