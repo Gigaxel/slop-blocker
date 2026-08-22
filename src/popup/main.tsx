@@ -18,26 +18,17 @@ function PopupApp() {
   return (
     <div className="shell">
       <div className="panel">
-        <p className="eyebrow">Focus Filter</p>
-        <h1 className="title">Slop Blocker</h1>
-        <p className="lede">
-          Keep the utility. Remove the high-distraction loops.
-        </p>
+        <header className="header">
+          <span className="wordmark">Slop Blocker</span>
+          <span className="status">
+            <span className={`status-dot ${filterState.kind}`} />
+            {getStatusLabel(filterState)}
+          </span>
+        </header>
+        <p className="summary">{getStatusSummary(filterState)}</p>
 
         <section className="section">
-          <h2 className="section-title">Master Status</h2>
-          <div className="status-card">
-            <div className="status-line">
-              <span className={`status-dot ${filterState.kind}`} />
-              <span className="status-label">{getStatusLabel(filterState)}</span>
-            </div>
-            <div className="summary">{getStatusSummary(filterState)}</div>
-            <div className="summary">Blocking 3 distraction surfaces by default.</div>
-          </div>
-        </section>
-
-        <section className="section">
-          <h2 className="section-title">Controls</h2>
+          <h2 className="section-title">Filters</h2>
           <div className="stack">
             <ToggleRow
               title="Master filter"
