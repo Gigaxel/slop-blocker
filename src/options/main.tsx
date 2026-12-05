@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import '../ui.css'
-import { assert, assertNever } from '../shared/assert'
+import { assertNever } from '../shared/assert'
+import { parseBlockPageParams, type BlockPageParams } from '../shared/block-page'
 import { getBlockReasonLabel, type BlockedRoute } from '../shared/sites'
 import {
   getFilterState,
@@ -16,7 +17,11 @@ import { useSettings } from '../ui/use-settings'
 
 function App() {
   if (getView() === 'blocked') {
-    return <BlockedView {...parseBlockedParams()} />
+    const params = parseBlockPageParams(location.search)
+
+    if (params) {
+      return <BlockedView {...params} />
+    }
   }
 
   return <SettingsView />
@@ -143,30 +148,7 @@ function SettingsView() {
   }
 }
 
-type BlockedParams = {
-  reason: BlockedRoute['kind']
-  blockedUrl: string
-  safeUrl: string
-}
-
-function parseBlockedParams(): BlockedParams {
-  const params = new URLSearchParams(location.search)
-  const reason = params.get('reason')
-  const blockedUrl = params.get('blockedUrl')
-  const safeUrl = params.get('safeUrl')
-
-  assert(reason, 'Missing block reason')
-  assert(blockedUrl, 'Missing blocked URL')
-  assert(safeUrl, 'Missing safe URL')
-
-  return {
-    reason: reason as BlockedRoute['kind'],
-    blockedUrl,
-    safeUrl
-  }
-}
-
-function BlockedView({ reason, blockedUrl, safeUrl }: BlockedParams) {
+function BlockedView({ reason, blockedUrl, safeUrl }: BlockPageParams) {
   useMountEffect(() => {
     const release = (settings: Settings): void => {
       const filtering = getFilterState(settings).kind === 'active'
