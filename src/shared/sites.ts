@@ -36,14 +36,12 @@ export function getInstagramBlockedRoute(url: URL): BlockedRoute | null {
     }
   }
 
-  if (url.pathname === '/reels/' || url.pathname === '/reels') {
-    return {
-      kind: 'instagram-reels',
-      safeUrl: INSTAGRAM_HOME_URL
-    }
-  }
-
-  if (url.pathname.startsWith('/reel/')) {
+  if (
+    url.pathname === '/reels' ||
+    url.pathname === '/reels/' ||
+    url.pathname.startsWith('/reel/') ||
+    url.pathname.startsWith('/reels/')
+  ) {
     return {
       kind: 'instagram-reels',
       safeUrl: INSTAGRAM_HOME_URL

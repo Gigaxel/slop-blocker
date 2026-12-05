@@ -8,7 +8,10 @@ a[href="/explore/"],
 a[href="/explore"],
 a[href="/reels/"],
 a[href="/reels"],
+a[href^="/reel/"],
+a[href^="/reels/"],
 article:has(a[href^="/reel/"]),
+article:has(a[href^="/reels/"]),
 section:has(a[href="/reels/"]),
 section:has(a[href="/explore/"]) {
   display: none !important;
