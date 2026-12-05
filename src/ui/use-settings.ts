@@ -10,10 +10,21 @@ export function useSettings(): Settings | null {
       void readSettings().then(setSettings)
     }
 
+    const onSettingsChanged = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: string
+    ) => {
+      if (areaName !== 'local' || !changes.settings) {
+        return
+      }
+
+      load()
+    }
+
     load()
 
-    chrome.storage.onChanged.addListener(load)
-    return () => chrome.storage.onChanged.removeListener(load)
+    chrome.storage.onChanged.addListener(onSettingsChanged)
+    return () => chrome.storage.onChanged.removeListener(onSettingsChanged)
   })
 
   return settings

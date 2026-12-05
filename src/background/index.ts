@@ -1,9 +1,5 @@
 import { readSettings, saveSettings } from '../shared/settings'
 
-chrome.runtime.onInstalled.addListener(async () => {
-  await readSettings()
-})
-
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== 'pause-expired') {
     return
@@ -20,8 +16,4 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 
   await saveSettings({ ...settings, pausedUntil: null })
-})
-
-chrome.runtime.onStartup.addListener(async () => {
-  await readSettings()
 })
